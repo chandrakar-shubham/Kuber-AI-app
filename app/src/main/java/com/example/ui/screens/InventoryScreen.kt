@@ -34,40 +34,16 @@ import com.example.ui.theme.EmeraldActive
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.OrangeActive
-
-data class InventoryItem(
-    val id: String,
-    val name: String,
-    val category: String,
-    val costPrice: Double,
-    val sellPrice: Double,
-    var stockCount: Int,
-    val threshold: Int,
-    val unit: String
-)
+import com.example.data.InventoryItem
+import com.example.data.InventoryRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InventoryScreen(
     modifier: Modifier = Modifier
 ) {
-    // Local list state representing the dynamic stock
-    var inventoryList by remember {
-        mutableStateOf(
-            listOf(
-                InventoryItem("1", "Amul Gold Milk 1L", "Dairy", 54.0, 66.0, 120, 15, "Pkt"),
-                InventoryItem("2", "Aashirvaad Atta 5kg", "Grocery", 230.0, 275.0, 48, 10, "Bag"),
-                InventoryItem("3", "Surf Excel Easy Wash 1kg", "Detergent", 110.0, 140.0, 3, 5, "Pack"), // Low Stock
-                InventoryItem("4", "Fortune Sunflower Oil 1L", "Edible Oil", 138.0, 165.0, 34, 8, "Bottle"),
-                InventoryItem("5", "Tata Salt Lite 1kg", "Grocery", 20.0, 28.0, 0, 12, "Pkt"), // Out of Stock
-                InventoryItem("6", "Britannia Marie Gold 250g", "Snacks", 27.0, 35.0, 95, 20, "Pack"),
-                InventoryItem("7", "Dettol Liquid Handwash", "Personal Care", 72.0, 99.0, 14, 6, "Bottle"),
-                InventoryItem("8", "Taj Mahal Tea 250g", "Beverages", 92.0, 115.0, 2, 8, "Pack"), // Low Stock
-                InventoryItem("9", "Maggi Masala Noodles 12-Pack", "Snacks", 142.0, 168.0, 80, 15, "Pack"),
-                InventoryItem("10", "Parle-G Gold Biscuits", "Snacks", 8.0, 10.0, 250, 40, "Pack")
-            )
-        )
-    }
+    // Reference the dynamic shared repository list
+    val inventoryList = InventoryRepository.inventoryList
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilterTab by remember { mutableStateOf("All") } // All, Low Stock, Out of Stock, Fast Moving
@@ -82,6 +58,7 @@ fun InventoryScreen(
     var newProdStock by remember { mutableStateOf("") }
     var newProdThreshold by remember { mutableStateOf("10") }
     var newProdUnit by remember { mutableStateOf("Pkt") }
+    var newProdGst by remember { mutableStateOf("18.0") }
 
     // Categories
     val categories = listOf("Grocery", "Dairy", "Snacks", "Detergent", "Edible Oil", "Beverages", "Personal Care")
@@ -109,6 +86,7 @@ fun InventoryScreen(
         val sell = newProdSell.toDoubleOrNull() ?: 0.0
         val stock = newProdStock.toIntOrNull() ?: 0
         val thresh = newProdThreshold.toIntOrNull() ?: 10
+        val gst = newProdGst.toDoubleOrNull() ?: 18.0
 
         val newItem = InventoryItem(
             id = (inventoryList.size + 1).toString(),
@@ -118,10 +96,11 @@ fun InventoryScreen(
             sellPrice = sell,
             stockCount = stock,
             threshold = thresh,
-            unit = newProdUnit
+            unit = newProdUnit,
+            gstRate = gst
         )
 
-        inventoryList = inventoryList + newItem
+        InventoryRepository.addProduct(newItem)
 
         // Reset fields
         newProdName = ""
@@ -130,14 +109,13 @@ fun InventoryScreen(
         newProdStock = ""
         newProdThreshold = "10"
         newProdUnit = "Pkt"
+        newProdGst = "18.0"
         showAddDialog = false
     }
 
     // Stock count update
     fun handleUpdateStockCount(itemId: String, newCount: Int) {
-        inventoryList = inventoryList.map {
-            if (it.id == itemId) it.copy(stockCount = newCount.coerceAtLeast(0)) else it
-        }
+        InventoryRepository.updateStock(itemId, newCount.coerceAtLeast(0))
         itemToUpdateStock = null
     }
 
@@ -346,9 +324,14 @@ fun InventoryScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    Text(
+                                        text = "GST: ${item.gstRate.toInt()}%",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                                    )
 
                                     val profit = item.sellPrice - item.costPrice
-                                    val margin = (profit / item.sellPrice) * 100
+                                    val margin = if (item.sellPrice > 0) (profit / item.sellPrice) * 100 else 0.0
                                     Text(
                                         text = "Margin: ${"%.0f".format(margin)}%",
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
@@ -565,6 +548,40 @@ fun InventoryScreen(
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = "GST SLAB RATE",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        listOf("0%", "5%", "12%", "18%", "28%").forEach { slab ->
+                            val value = slab.replace("%", "")
+                            val isSelected = newProdGst == value
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSelected) EmeraldActive else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                    .clickable { newProdGst = value }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = slab,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(8.dp))
 

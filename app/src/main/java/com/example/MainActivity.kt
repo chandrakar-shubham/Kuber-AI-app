@@ -37,10 +37,10 @@ import com.example.ui.theme.MyApplicationTheme
 
 enum class KuberTab(val label: String, val activeIcon: ImageVector, val inactiveIcon: ImageVector) {
     HOME("Home", Icons.Filled.Home, Icons.Outlined.Home),
-    BILLING("Billing", Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong),
+    BILLING("Billing", Icons.Filled.Description, Icons.Outlined.Description),
     INVENTORY("Inventory", Icons.Filled.Inventory, Icons.Outlined.Inventory2),
-    REPORTS("Reports", Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    AI("AI", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome)
+    REPORTS("Business", Icons.Filled.DonutLarge, Icons.Outlined.DonutLarge),
+    AI("KUBER AI", Icons.Filled.SmartToy, Icons.Outlined.SmartToy)
 }
 
 class MainActivity : ComponentActivity() {
@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
+            MyApplicationTheme(darkTheme = true) {
                 KuberAppFrame()
             }
         }
