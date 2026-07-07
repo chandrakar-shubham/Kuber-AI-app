@@ -1,0 +1,6 @@
+{
+  "name": "Kuber",
+  "description": "Your AI Business Partner — India's smartest Business OS for retailers",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
